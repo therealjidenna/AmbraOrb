@@ -10,7 +10,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 abstract class AssistantModule {
     @Binds
-    abstract fun bindEngine(engine: OfflineAssistantEngine): AssistantEngine
+    abstract fun bindEngine(engine: BackendAssistantEngine): AssistantEngine
 
     @Binds
     abstract fun bindPanel(panel: AssistantPanel): OrbPanelContent

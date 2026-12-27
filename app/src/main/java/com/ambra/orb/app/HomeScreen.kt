@@ -48,7 +48,8 @@ fun HomeScreen(
     onAllowNotifications: () -> Unit,
     onToggleOrb: (Boolean) -> Unit,
     onSelectState: (OrbState) -> Unit,
-    onOpenAssistant: () -> Unit
+    onOpenAssistant: () -> Unit,
+    onOpenBackend: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -93,6 +94,16 @@ fun HomeScreen(
             PermissionRow("Display over other apps", overlayAllowed, onAllowOverlay)
             HorizontalDivider(color = Line)
             PermissionRow("Notifications", notificationsAllowed, onAllowNotifications)
+        }
+        Spacer(Modifier.height(16.dp))
+        Group {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onOpenBackend).padding(vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("AI connection", color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text("Set up ›", color = Gold, fontSize = 17.sp)
+            }
         }
         Spacer(Modifier.height(16.dp))
         Group {

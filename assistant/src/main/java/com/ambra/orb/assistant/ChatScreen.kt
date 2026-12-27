@@ -72,9 +72,7 @@ internal fun ChatScreen(
     }
 
     fun submit() {
-        if (draft.isBlank() || busy) return
-        repository.send(draft)
-        draft = ""
+        if (repository.send(draft)) draft = ""
     }
 
     Column(modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -115,7 +113,14 @@ internal fun ChatScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)
                 ) {
-                    items(messages.asReversed(), key = { it.id }) { MessageBubble(it) }
+                    items(messages.asReversed(), key = { it.id }) { message ->
+                        Column {
+                            MessageBubble(message)
+                            if (message.failed && !busy && message.id == messages.last().id) {
+                                HeaderButton("Try again") { repository.retry() }
+                            }
+                        }
+                    }
                 }
             }
         }

@@ -64,6 +64,9 @@ class MainActivity : ComponentActivity() {
                 onSelectState = controller::setState,
                 onOpenAssistant = {
                     startActivity(Intent(this, AssistantActivity::class.java))
+                },
+                onOpenBackend = {
+                    startActivity(Intent(this, BackendActivity::class.java))
                 }
             )
         }

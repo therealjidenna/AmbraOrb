@@ -1,25 +1,26 @@
 package com.ambra.orb.assistant
 
-import kotlinx.coroutines.delay
+import com.ambra.orb.ai.AiClient
+import com.ambra.orb.ai.ChatTurn
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
-/** Produces a reply as a stream of text pieces. Phase 3 swaps in the backend version. */
+/** Produces a reply as a stream of text pieces. */
 interface AssistantEngine {
     fun reply(history: List<ChatMessage>): Flow<String>
 }
 
-/** Offline engine: it says plainly that no AI is connected yet. */
-class OfflineAssistantEngine @Inject constructor() : AssistantEngine {
-    override fun reply(history: List<ChatMessage>): Flow<String> = flow {
-        val question = history.lastOrNull { it.fromUser }?.text.orEmpty()
-        val answer = "I received: \"$question\". My AI brain isn't connected yet. " +
-            "That arrives in Phase 3."
-        delay(700)
-        answer.split(" ").forEachIndexed { index, word ->
-            emit(if (index == 0) word else " $word")
-            delay(55)
-        }
+/** Sends the recent conversation to the Ambra Orb backend. */
+class BackendAssistantEngine @Inject constructor(private val client: AiClient) : AssistantEngine {
+    override fun reply(history: List<ChatMessage>): Flow<String> {
+        var total = 0
+        val recent = history
+            .filter { !it.failed && it.text.isNotBlank() }
+            .takeLast(20)
+            .map { ChatTurn(it.fromUser, it.text.take(4000)) }
+            .asReversed()
+            .takeWhile { total += it.text.length; total <= 20_000 }
+            .asReversed()
+        return client.stream(recent)
     }
 }
