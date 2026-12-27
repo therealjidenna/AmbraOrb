@@ -47,7 +47,8 @@ fun HomeScreen(
     onAllowOverlay: () -> Unit,
     onAllowNotifications: () -> Unit,
     onToggleOrb: (Boolean) -> Unit,
-    onSelectState: (OrbState) -> Unit
+    onSelectState: (OrbState) -> Unit,
+    onOpenAssistant: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -113,9 +114,20 @@ fun HomeScreen(
             }
         }
         Text(
-            "Drag to move. Tap to preview states. Long-press to hide.",
+            "Tap the orb to chat. Drag to move. Long-press to hide.",
             color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 12.dp)
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Open assistant", color = Color.Black, fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Gold)
+                .clickable(onClick = onOpenAssistant)
+                .padding(vertical = 16.dp)
         )
     }
 }

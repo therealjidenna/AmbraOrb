@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "AmbraOrb"
-include(":app", ":orb")
+include(":app", ":orb", ":assistant")

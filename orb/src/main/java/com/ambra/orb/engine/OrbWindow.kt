@@ -8,6 +8,7 @@ import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -36,6 +37,7 @@ internal class OrbWindow(
     private val controller: OrbController,
     private var position: OrbPosition,
     private val onMoved: (OrbPosition) -> Unit,
+    private val onTap: () -> Unit,
     private val onLongPress: () -> Unit
 ) {
     private val context: Context = serviceContext
@@ -90,6 +92,11 @@ internal class OrbWindow(
         if (attached) windowManager.removeView(root)
         attached = false
         store.clear()
+    }
+
+    /** Hides the orb while the assistant panel is open. */
+    fun setHidden(hidden: Boolean) {
+        root.visibility = if (hidden) View.GONE else View.VISIBLE
     }
 
     /** Call after rotation, fold or screen size changes. */
@@ -196,8 +203,7 @@ internal class OrbWindow(
 
         override fun performClick(): Boolean {
             super.performClick()
-            // Phase 1 test behaviour: each tap previews the next state.
-            controller.setState(controller.state.value.next())
+            onTap()
             return true
         }
     }

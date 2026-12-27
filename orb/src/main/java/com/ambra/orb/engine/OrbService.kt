@@ -35,6 +35,7 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
 
     @Inject lateinit var controller: OrbController
     @Inject lateinit var preferences: OrbPreferences
+    @Inject lateinit var panelContent: OrbPanelContent
 
     private val savedState = SavedStateRegistryController.create(this)
     override val savedStateRegistry: SavedStateRegistry
@@ -50,12 +51,19 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
     private val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var window: OrbWindow? = null
     private var startJob: Job? = null
+    private var panel: PanelWindow? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            overlayOwner.registry.currentState =
-                if (intent.action == Intent.ACTION_SCREEN_OFF) Lifecycle.State.CREATED
-                else Lifecycle.State.RESUMED
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    closePanel()
+                    overlayOwner.registry.currentState = Lifecycle.State.CREATED
+                }
+                Intent.ACTION_SCREEN_ON ->
+                    overlayOwner.registry.currentState = Lifecycle.State.RESUMED
+                else -> closePanel() // Home or Recents pressed
+            }
         }
     }
 
@@ -66,8 +74,12 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
         overlayOwner.registry.currentState = Lifecycle.State.RESUMED
         ContextCompat.registerReceiver(
             this, screenReceiver,
-            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
-            ContextCompat.RECEIVER_NOT_EXPORTED
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                @Suppress("DEPRECATION")
+                addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+            },
+            ContextCompat.RECEIVER_EXPORTED
         )
     }
 
@@ -95,6 +107,7 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
                     controller = controller,
                     position = preferences.position(),
                     onMoved = { saveScope.launch { preferences.savePosition(it) } },
+                    onTap = ::openPanel,
                     onLongPress = { stopSelf() }
                 )
                 runCatching { newWindow.show() }
@@ -108,6 +121,27 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
         return START_STICKY
     }
 
+    private fun openPanel() {
+        if (panel != null) return
+        val newPanel = PanelWindow(
+            serviceContext = this,
+            lifecycleOwner = overlayOwner,
+            savedStateOwner = this,
+            content = panelContent,
+            onClose = ::closePanel
+        )
+        runCatching { newPanel.show() }.onSuccess {
+            panel = newPanel
+            window?.setHidden(true)
+        }
+    }
+
+    private fun closePanel() {
+        panel?.remove()
+        panel = null
+        window?.setHidden(false)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         window?.reposition()
@@ -115,6 +149,7 @@ class OrbService : LifecycleService(), SavedStateRegistryOwner {
 
     override fun onDestroy() {
         unregisterReceiver(screenReceiver)
+        closePanel()
         window?.remove()
         window = null
         overlayOwner.registry.currentState = Lifecycle.State.DESTROYED

@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ambra.orb.assistant.AssistantActivity
 import com.ambra.orb.engine.OrbController
 import com.ambra.orb.engine.OrbService
 import dagger.hilt.android.AndroidEntryPoint
@@ -60,7 +61,10 @@ class MainActivity : ComponentActivity() {
                     if (on && Settings.canDrawOverlays(this)) OrbService.start(this)
                     else OrbService.stop(this)
                 },
-                onSelectState = controller::setState
+                onSelectState = controller::setState,
+                onOpenAssistant = {
+                    startActivity(Intent(this, AssistantActivity::class.java))
+                }
             )
         }
     }
